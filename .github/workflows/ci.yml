@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine outcome from PR title
+        id: decide
+        run: |
+          PR_TITLE="${{ github.event.pull_request.title || 'push' }}"
+          if echo "$PR_TITLE" | grep -iq 'fail'; then
+            echo "should_fail=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_fail=false" >> $GITHUB_OUTPUT
+          fi
+          echo "PR title: $PR_TITLE"
+
+      - name: Run tests
+        run: |
+          if [ "${{ steps.decide.outputs.should_fail }}" = "true" ]; then
+            echo "Simulating CI failure..."
+            exit 1
+          else
+            echo "Simulating CI success..."
+            exit 0
+          fi
+
+      - name: Report
+        if: always()
+        run: |
+          echo "CI run completed with ${{ job.status }}"
